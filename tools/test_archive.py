@@ -78,6 +78,23 @@ try:
     lectures.archive_list(str(src3), ["20261113"], out2)
     check("外部清单也被归档移走", not src3.exists())
     check("外部清单归档成功", any("20261113" in f.name for f in arc.glob("urls_*.txt")))
+
+    # 长日期清单：26 个日期不能全部拼进归档文件名（Windows 默认路径上限 260）
+    long_dates = ("20260916 20260918 20260923 20261007 20261009 20261014 20261016 "
+                  "20261021 20261023 20261028 20261030 20261104 20261106 20261111 "
+                  "20261113 20261118 20261120 20261125 20261127 20261202 20261204 "
+                  "20261209 20261211 20261216 20261218 20261221").split()
+    before = {f.name for f in arc.glob("urls_*.txt")}
+    src4 = LISTS / "ZZ课程.txt"
+    src4.write_text("# 清单4\nhttps://x/20261221/101000-120500-1/ENCODER-d?ts=1\n",
+                    encoding="utf-8")
+    lectures.archive_list(str(src4), long_dates, OUT)
+    added = [f for f in arc.glob("urls_*.txt") if f.name not in before]
+    check("26 个日期的清单也能归档", not src4.exists() and len(added) == 1,
+          [str(f) for f in added])
+    check("归档文件名不超过 Windows 路径上限",
+          bool(added) and len(str(added[0])) < 260,
+          [f"{len(str(f))}: {f}" for f in added])
 finally:
     lectures.ROOT = real_root
     make_index.rebuild = real_rebuild

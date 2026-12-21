@@ -16,6 +16,7 @@ import argparse
 import pathlib
 import re
 import datetime
+import hashlib
 import os
 import re
 import shutil
@@ -506,10 +507,14 @@ def archive_list(urls_file, dates, outdir):
     src = pathlib.Path(urls_file)
     arc = ROOT / "har_archive"
     arc.mkdir(exist_ok=True)
-    name = "urls_" + "_".join(sorted(set(dates))) + ".txt"
-    dest = arc / name
+    ds = sorted(set(dates))
+    # 不把所有日期都拼进文件名：日期多了会超过 Windows 默认的 260 字符路径上限。
+    digest = hashlib.sha1("_".join(ds).encode("utf-8")).hexdigest()[:8]
+    span = f"{ds[0]}_{ds[-1]}_{len(ds)}d" if ds else "empty"
+    stem = f"urls_{span}_{digest}"
+    dest = arc / f"{stem}.txt"
     if dest.exists():
-        dest = arc / f"urls_{'_'.join(sorted(set(dates)))}_{int(time.time())}.txt"
+        dest = arc / f"{stem}_{int(time.time())}.txt"
     src.replace(dest)
     print(f"\n[archive] 清单已归档 -> {dest.name}（lists 里不再保留 txt）")
     try:
